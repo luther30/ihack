@@ -194,8 +194,34 @@ function openCart(){document.getElementById('cartOverlay')?.classList.add('show'
 document.getElementById('cartOpen')?.addEventListener('click',openCart);document.getElementById('cartClose')?.addEventListener('click',closeCart);document.getElementById('cartOverlay')?.addEventListener('click',e=>{if(e.target.id==='cartOverlay')closeCart()});
 document.getElementById('checkoutOpen')?.addEventListener('click',()=>{closeCart();document.getElementById('checkoutModal')?.classList.add('show')});document.getElementById('checkoutClose')?.addEventListener('click',()=>document.getElementById('checkoutModal')?.classList.remove('show'));
 document.getElementById('checkoutPageOpen')?.addEventListener('click',()=>document.getElementById('checkoutModal')?.classList.add('show'));
-document.querySelectorAll('.newsletter-form').forEach(form=>form.addEventListener('submit',e=>{e.preventDefault();alert('Thank you for subscribing! Connect your email platform to activate this form.');}));
-document.querySelector('.contact-form')?.addEventListener('submit',e=>{e.preventDefault();alert('Connect your contact form endpoint to receive messages.');});
+const FORMSPREE_ENDPOINT='https://formspree.io/f/mdegyjeg';
+document.querySelectorAll('.contact-form').forEach(form=>{
+ form.action=FORMSPREE_ENDPOINT;
+ form.method='post';
+ const status=document.createElement('p');
+ status.className='contact-submit-status';
+ status.setAttribute('role','status');
+ status.setAttribute('aria-live','polite');
+ form.append(status);
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const submit=form.querySelector('[type="submit"]');
+  const formData=new FormData(form);
+  formData.append('_subject','Website contact form submission');
+  if(submit)submit.disabled=true;
+  status.textContent='Sending your message…';
+  try{
+   const response=await fetch(FORMSPREE_ENDPOINT,{method:'POST',headers:{Accept:'application/json'},body:formData});
+   const result=await response.json();
+   if(!response.ok)throw Error(result.errors?.map(error=>error.message).join(' ')||'Unable to send your message.');
+   status.textContent='Thanks for contacting us. Your message has been sent.';
+   form.reset();
+  }catch(error){
+   console.error('Contact form submission failed',error);
+   status.textContent=error instanceof Error?error.message:'Unable to send your message. Please try again.';
+  }finally{if(submit)submit.disabled=false;}
+ });
+});
 document.getElementById('menuToggle')?.addEventListener('click',()=>document.getElementById('nav')?.classList.toggle('open'));
 document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderProducts()}));
 document.getElementById('searchToggle')?.addEventListener('click',()=>{const q=prompt('Search products');if(q){const match=PRODUCTS.find(p=>p.name.toLowerCase().includes(q.toLowerCase()));if(match){location.href='products.html?search='+encodeURIComponent(q)}else showToast('No matching product found')}});
@@ -241,8 +267,7 @@ function initEmberPopup(){
  if(shop)shop.addEventListener('click',()=>{PRODUCTS.forEach(p=>addToWishlist(p.id));location.href='wishlist.html';});
  if(!sessionStorage.getItem('lgsd_ember_popup_closed'))setTimeout(()=>{popup.classList.add('show');popup.setAttribute('aria-hidden','false');},850);
 }
-// Storefront card controls and customer-care assistant. Configure CHAT_ENDPOINT when the backend is ready.
-const CHAT_ENDPOINT='';
+// Storefront card controls and customer-care assistant.
 document.addEventListener('click',e=>{const w=e.target.closest('[data-card-wish]');if(w){addToWishlist(Number(w.dataset.cardWish));showToast('Added to wishlist');}const c=e.target.closest('[data-card-compare]');if(c){let list=JSON.parse(localStorage.getItem('lgsd_compare')||'[]');if(!list.includes(Number(c.dataset.cardCompare)))list.push(Number(c.dataset.cardCompare));localStorage.setItem('lgsd_compare',JSON.stringify(list.slice(-4)));showToast('Added to compare');}});
-function initCustomerCare(){if(document.getElementById('customerCare'))return;const box=document.createElement('div');box.id='customerCare';box.innerHTML=`<button class="care-launch" type="button" aria-label="Open customer service">☏<span>How can we help?</span></button><section class="care-panel" hidden><header><div><b>Lovely Girl Support</b><small>We're here to help</small></div><button type="button" class="care-close" aria-label="Close">×</button></header><div class="care-messages" aria-live="polite"><p class="care-bot">Hi lovely! How can we help you today?</p><div class="care-topics"><button type="button">Product information</button><button type="button">Order & delivery</button><button type="button">Returns & exchanges</button><button type="button">Other question</button></div></div><form class="care-form"><input name="name" placeholder="Your name" required><input name="email" type="email" placeholder="Email address" required><textarea name="message" placeholder="Write your inquiry…" required></textarea><button class="btn" type="submit">Send inquiry</button><small>We'll use your details only to respond to this inquiry.</small></form></section>`;document.body.appendChild(box);const panel=box.querySelector('.care-panel');box.querySelector('.care-launch').onclick=()=>panel.hidden=!panel.hidden;box.querySelector('.care-close').onclick=()=>panel.hidden=true;box.querySelectorAll('.care-topics button').forEach(b=>b.onclick=()=>{box.querySelector('[name=message]').value=b.textContent+': ';box.querySelector('[name=message]').focus();});box.querySelector('.care-form').onsubmit=async e=>{e.preventDefault();const inquiry={brand:'Lovely Girl Self Defense',...Object.fromEntries(new FormData(e.target)),createdAt:new Date().toISOString()};let saved=JSON.parse(localStorage.getItem('lgsd_inquiries')||'[]');saved.push(inquiry);localStorage.setItem('lgsd_inquiries',JSON.stringify(saved));if(CHAT_ENDPOINT){try{const r=await fetch(CHAT_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(inquiry)});if(!r.ok)throw Error();showToast('Your inquiry has been sent.');}catch(err){showToast('Saved on this device; sending failed. Please try again.');}}else showToast('Inquiry saved on this device. Customer service endpoint is not connected yet.');e.target.reset();};}
+function initCustomerCare(){if(document.getElementById('customerCare'))return;const box=document.createElement('div');box.id='customerCare';box.innerHTML=`<button class="care-launch" type="button" aria-label="Open customer service">☏<span>How can we help?</span></button><section class="care-panel" hidden><header><div><b>Lovely Girl Support</b><small>We're here to help</small></div><button type="button" class="care-close" aria-label="Close">×</button></header><div class="care-messages" aria-live="polite"><p class="care-bot">Hi lovely! How can we help you today?</p><div class="care-topics"><button type="button">Product information</button><button type="button">Order & delivery</button><button type="button">Returns & exchanges</button><button type="button">Other question</button></div></div><form class="care-form" action="${FORMSPREE_ENDPOINT}" method="post"><input name="name" placeholder="Your name" required><input name="email" type="email" placeholder="Email address" required><textarea name="message" placeholder="Write your inquiry…" required></textarea><button class="btn" type="submit">Send inquiry</button><p class="care-submit-status" role="status" aria-live="polite"></p><small>We'll use your details only to respond to this inquiry.</small></form></section>`;document.body.appendChild(box);const panel=box.querySelector('.care-panel');box.querySelector('.care-launch').onclick=()=>panel.hidden=!panel.hidden;box.querySelector('.care-close').onclick=()=>panel.hidden=true;box.querySelectorAll('.care-topics button').forEach(b=>b.onclick=()=>{box.querySelector('[name=message]').value=b.textContent+': ';box.querySelector('[name=message]').focus();});const careForm=box.querySelector('.care-form');careForm.onsubmit=async e=>{e.preventDefault();const form=e.currentTarget;const submit=form.querySelector('[type="submit"]');const status=form.querySelector('.care-submit-status');const formData=new FormData(form);formData.append('_subject','Website chatbot inquiry');if(submit)submit.disabled=true;if(status)status.textContent='Sending your inquiry…';try{const response=await fetch(FORMSPREE_ENDPOINT,{method:'POST',headers:{Accept:'application/json'},body:formData});const result=await response.json();if(!response.ok)throw Error(result.errors?.map(error=>error.message).join(' ')||'Unable to send your inquiry.');if(status)status.textContent='Thanks! Your inquiry has been sent.';form.reset();}catch(error){console.error('Chatbot inquiry submission failed',error);if(status)status.textContent=error instanceof Error?error.message:'Unable to send your inquiry. Please try again.';}finally{if(submit)submit.disabled=false;}};}
 document.addEventListener('DOMContentLoaded',initCustomerCare);if(document.readyState!=='loading')initCustomerCare();
