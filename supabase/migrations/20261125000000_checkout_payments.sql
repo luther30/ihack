@@ -160,7 +160,7 @@ begin
 
   v_discounted_subtotal := p_subtotal - v_discount;
   if p_tip_percentage is not null then
-    if p_tip_percentage not in (0, 10, 20, 30) then raise exception 'Invalid tip percentage'; end if;
+  if p_tip_percentage not in (0, 10, 20, 30, 40) then raise exception 'Invalid tip percentage'; end if;
     v_tip := round(v_discounted_subtotal * p_tip_percentage / 100, 2);
   else
     v_tip := round(p_custom_tip, 2);

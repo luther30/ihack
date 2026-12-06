@@ -181,3 +181,32 @@
 .checkout-coupon small{display:block;color:#766d76;margin-top:7px}
 #tipChoice{width:100%;padding:12px;border:1px solid #ddd;border-radius:7px;background:#fff}
 #otherTipWrap{margin-top:10px}
+.modal{width:min(760px,100%);max-height:94vh;padding:clamp(20px,4vw,36px)}
+.modal>div:first-child{position:sticky;top:-1px;z-index:2;background:#fff;padding:0 0 12px}
+.modal form>.field:first-of-type{margin-top:18px}
+.payment-choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tip-choice{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.pay-option,.tip-option{min-height:48px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:7px;border:1px solid #ded5d6;border-radius:8px;background:#fff;color:#292323;padding:8px 10px;font-size:12px;font-weight:700;transition:border-color .18s,background .18s,box-shadow .18s}
+.pay-option:hover{border-color:var(--rose)}
+.pay-option.selected,.tip-option.selected{border:2px solid var(--rose);background:#fff7f9;box-shadow:0 0 0 2px #bd71871a}
+.tip-option{min-height:42px;padding:7px 8px}
+.tip-option:hover{border-color:var(--rose)}
+.tip-field #tipChoice{display:none}
+.payment-mark{height:20px;min-width:28px;display:inline-flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;line-height:1}
+.paystack-mark{gap:2px}
+.paystack-mark:before,.paystack-mark:after,.paystack-mark i{content:"";display:block;width:6px;height:14px;border-radius:5px;background:#00c3a5;transform:skew(-22deg)}
+.paystack-mark:after{height:10px;background:#09a5db}
+.paystack-mark i{height:6px;background:#6c5ce7}
+.paypal-mark{font-family:Arial,sans-serif;font-style:italic;color:#003087;text-shadow:2px 1px 0 #009cde}
+.crypto-mark{width:20px;height:20px;min-width:20px;border:2px solid #8462b3;border-radius:50%;color:#68449b;font-size:14px}
+.coupon-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.checkout-coupon .coupon-entry input{margin:0}
+.checkout-coupon .coupon-entry .btn{padding:12px 17px}
+.checkout-coupon>label{display:block;font-size:12px;font-weight:700;margin-bottom:8px}
+.modal #tipChoice{font-size:14px}
+.modal .subtotal:last-of-type{padding-top:12px;border-top:1px solid var(--line);font-size:16px}
+.modal #placeOrder{min-height:48px}
+@media(max-width:640px){.modal{padding:18px;max-height:96vh}.payment-choice{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pay-option{min-height:44px;gap:4px;padding:6px 4px;font-size:10px}.payment-mark{min-width:20px}.tip-choice{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.tip-option{min-height:40px;padding:5px 3px;font-size:10px}.coupon-entry{grid-template-columns:1fr}.checkout-coupon .coupon-entry .btn{width:100%}}
+.paypal-info{margin-top:10px;padding:12px;border:1px solid #e7c7cf;border-radius:8px;background:#fff7f9;color:#654f54;font-size:12px;line-height:1.6}.paypal-info[hidden]{display:none!important}.paypal-info a{color:#a04486;font-weight:700}.crypto-loading{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px}.crypto-loading.error{color:#a23a4e}.loading-spinner{width:18px;height:18px;border:2px solid #d7ced0;border-top-color:#7d4dba;border-radius:50%;animation:lgsd-spin .75s linear infinite}.wallet-address-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.wallet-address-row code{display:block;padding:11px;border:1px solid #ddd;border-radius:7px;overflow-wrap:anywhere;background:#fafafa;font-size:11px}.wallet-address-row .btn{height:42px;padding:8px 12px}@keyframes lgsd-spin{to{transform:rotate(360deg)}}
+.scoop-product-description{margin:18px 0 8px;padding:0}.scoop-product-description h2{font-size:20px;margin:20px 0 12px}.scoop-product-description h3{font-size:16px;margin:18px 0 8px}.scoop-product-description p,.scoop-product-description li{line-height:1.75}.scoop-product-description ul{padding-left:20px}
+.demo-review-badge,.demo-rating-label{display:inline-block;border-radius:999px;background:#f1e4eb;color:#8a4563;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;padding:4px 7px}.demo-rating-label{margin-right:3px}.demo-review-badge{margin-bottom:4px}
+.woo-imported-reviews{display:grid;gap:16px}.woo-imported-review{display:grid;grid-template-columns:82px minmax(0,1fr);gap:14px;padding:16px 0;border-bottom:1px solid #eee}.woo-imported-review h3{margin:0;font-size:14px}.woo-imported-review time{color:#888;font-size:11px;margin-left:6px}.woo-review-rating{color:#c58c4d!important;letter-spacing:2px;margin:5px 0}.review-photo-placeholder,.live-review-photo{width:82px;height:82px;border-radius:8px}.review-photo-placeholder{display:grid;place-items:center;border:1px dashed #d8ced0;background:#faf7f8;color:#9a8f92;font-size:9px;text-align:center;padding:6px}.live-review-photo{object-fit:cover;border:1px solid #eee}.review-honeypot{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;overflow:hidden!important}.review-submit-status{min-height:18px;color:#7a5a68}

@@ -17,14 +17,49 @@ function priceInfo(product){
 }
 function currentPrice(product){const r=priceInfo(product);return emberPrice(r.low);}
 function displayRange(product,discounted=false){const r=priceInfo(product),factor=discounted&&emberSaleActive()?EMBER_MULTIPLIER:1;const a=money(r.low*factor),b=money(r.high*factor);return r.low===r.high?a:`From ${a} – ${b}`;}
-function priceMarkup(product){const r=priceInfo(product);if(emberSaleActive())return `<span class="ember-price">${displayRange(product,true)}</span>`;if(r.compare)return `<span class="old">${money(r.compare)}</span><span>${money(r.regular)}</span>`;return displayRange(product,false);}
-
+function isScoopProduct(product){return Array.isArray(product.scoopOptions)&&product.scoopOptions.length>0;}
+function scoopCount(options={}){const match=String(options['Scoop Amount']||'1 scoop').match(/^(\d+)\s+scoops?$/i);return match?Number(match[1]):1;}
+function productUnitPrice(product,options={}){const unitCents=Math.round(currentPrice(product)*100);return (unitCents*(isScoopProduct(product)?scoopCount(options):1))/100;}
+function priceMarkup(product){const r=priceInfo(product);if(isScoopProduct(product)){const base=currentPrice(product);const max=Math.max(1,...(product.scoopOptions||[]).map(option=>scoopCount({'Scoop Amount':option})));return `From ${money(base)} · up to ${money(base*max)}`;}if(emberSaleActive())return `<span class="ember-price">${displayRange(product,true)}</span>`;if(r.compare)return `<span class="old">${money(r.compare)}</span><span>${money(r.regular)}</span>`;return displayRange(product,false);}
 let PRODUCTS=[];
 fetch('/assets/products.json').then(r=>r.json()).then(data=>{PRODUCTS=data;renderProducts();renderProductDetail();renderCart();renderWishlist();initEmberPopup();});
 let cart=JSON.parse(localStorage.getItem('lgsd_cart')||'[]'), wishlist=JSON.parse(localStorage.getItem('lgsd_wishlist')||'[]'), currentPayment='';
 const categoryNames={'mystery-scoop':'Mystery Scoop','safety-keychain-set':'Safety Keychain Set','single-safety-items':'Single Safety Items','fashion-bag':'Fashion Bags','false-nails':'False Nails'};
-function productCard(p){const sale=priceInfo(p);const pct=sale.compare?Math.round((1-sale.low/sale.compare)*100):0;return `<article class="product ex-product"><div class="ex-product-media"><a class="product-image product-image-link" href="product.html?id=${p.id}"><img src="${p.image}" alt="${escapeHTML(p.name)}" loading="lazy"></a>${pct>0?`<span class="ex-sale-badge">-${pct}%</span>`:''}<div class="ex-card-actions"><a href="product.html?id=${p.id}" class="ex-quick">Quick view</a><button type="button" data-card-wish="${p.id}" aria-label="Add ${escapeHTML(p.name)} to wishlist">♡</button><button type="button" data-card-compare="${p.id}" aria-label="Compare ${escapeHTML(p.name)}">⇄</button></div></div><div class="rating">★★★★★ <span>(0)</span></div><h3><a class="product-title-link" href="product.html?id=${p.id}">${escapeHTML(p.name)}</a></h3><div class="price">${priceMarkup(p)}</div><a class="ex-card-cart" href="product.html?id=${p.id}">Choose options</a></article>`}
+function productCard(p){const sale=priceInfo(p);const pct=sale.compare?Math.round((1-sale.low/sale.compare)*100):0;const customerReviews=p.importedReviews?.reviews||[];const average=customerReviews.length?Math.round(customerReviews.reduce((sum,review)=>sum+(Number(review.rating)||0),0)/customerReviews.length):0;const ratingMarkup=customerReviews.length?`<span>${'?'.repeat(average)}</span> <span>(${customerReviews.length})</span>`:'<span>(0)</span>';return `<article class="product ex-product"><div class="ex-product-media"><a class="product-image product-image-link" href="product.html?id=${p.id}"><img src="${p.image}" alt="${escapeHTML(p.name)}" loading="lazy"></a>${pct>0?`<span class="ex-sale-badge">-${pct}%</span>`:''}<div class="ex-card-actions"><a href="product.html?id=${p.id}" class="ex-quick">Quick view</a><button type="button" data-card-wish="${p.id}" aria-label="Add ${escapeHTML(p.name)} to wishlist">?</button><button type="button" data-card-compare="${p.id}" aria-label="Compare ${escapeHTML(p.name)}">?</button></div></div><div class="rating">${ratingMarkup}</div><h3><a class="product-title-link" href="product.html?id=${p.id}">${escapeHTML(p.name)}</a></h3><div class="price">${priceMarkup(p)}</div><a class="ex-card-cart" href="product.html?id=${p.id}">Choose options</a></article>`}
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function mysteryScoopDescription(product){
+ const productDescription=/press[\s-]*on nails/i.test(product.name)
+  ? `<h2>As seen on TikTok video</h2>
+ <p>Inside the box are assorted styles of handmade press-on nails, ready to ship. Each lucky nails ball contains one pair of 100% handmade nails.</p>
+ <h3>Nail package includes</h3><ul><li>24 sticky pads</li><li>1 nail file</li><li>1 cuticle pusher</li></ul>
+ <p>Our nail artists make every set by hand. We take pride in the quality and handmade care in every box. Welcome to your lucky nails ball!</p>`
+  : `<h2>About your mystery scoop</h2><p>Your scoop is a surprise selection of products from our store. Choose your scoop amount, and we will pack the items selected for your order.</p>`;
+ return `${productDescription}
+ <p>Due to the high volume of orders, we can no longer film every order. You can choose the video add-on to see what you received early. If you order a video, please write your TikTok account name in the Order notes. When we post your video, we will tag your account.</p>
+ <h2>How it works</h2>
+ <p>We have a bin of small capsules, each labeled with a product from our store. We scoop the number of capsules you selected to determine which products go into your package. We may include extra products when the items selected are smaller. The plastic capsules are not included in your order.</p>
+ <h2>Regions we ship to</h2>
+ <p>We have recently added more destinations to our shipping list. We work with reliable carriers to help packages arrive safely. Please read the destination-specific notes below. If your country can receive international parcels but is not listed, please contact us.</p>
+ <h3>North America</h3><ul>
+ <li>United States</li>
+ <li>Canada: No bulk orders. Each order may include up to 2 Lucky Spoons. The recipient's full name is required; abbreviations or only a first or last name are not accepted. Only one order per recipient per week is allowed. Do not use a company, warehouse, hotel, restaurant, or other commercial institution as the recipient. Names containing terms such as “Inc,” “TD,” or “Corporation” are not accepted.</li>
+ <li>Mexico</li></ul>
+ <h3>Europe</h3><ul>
+ <li>France, United Kingdom, Germany, Italy, Spain, Netherlands, Belgium, Austria, Czech Republic, Romania, Slovakia, Hungary, Norway, Luxembourg, Cyprus, Bulgaria, Croatia, Sweden, Denmark, Finland, Estonia, Latvia, and Lithuania. Some carriers deliver only to pickup points or lockers. Provide accurate, complete contact information to avoid delivery problems.</li>
+ <li>Poland: Packstation addresses are supported only in Warsaw, Wroclaw, Poznan, and Krakow.</li>
+ <li>Portugal and Greece: PO Box addresses are not accepted.</li>
+ <li>Switzerland: If parcels received by one recipient in a day exceed CHF 62 in total, customs may charge additional VAT and duties.</li>
+ <li>Ireland: No large orders. Each package may include up to 2 Lucky Spoons or 2 Lucky Drawers.</li></ul>
+ <h3>Asia</h3><ul>
+ <li>Singapore, Malaysia, the Philippines, Thailand, and Vietnam.</li>
+ <li>South Korea: No bulk orders. Each order may include up to 1 Lucky Spoon or 1 Lucky Drawer. Write the recipient's name, address, and other shipping details in Korean. Korean customs requires the recipient's personal customs clearance code, which must match the recipient's name and phone number. The code format is P followed by 12 digits (for example, P123456789012). Include this code in the Order notes.</li>
+ <li>Japan: Personal-use parcels only. Do not use a commercial address, such as a company, warehouse, restaurant, or hotel. The recipient is responsible for losses caused by customs treating an address as commercial. Provide the recipient's full name; abbreviations or only a first or last name may delay customs clearance.</li>
+ <li>Israel: The Gaza Strip is not reachable. Delivery is usually made to your door. Provide a precise address and accurate phone number. Contact us if you prefer pickup-point delivery.</li>
+ <li>United Arab Emirates: PO Box addresses are not accepted. Provide a precise address and accurate phone number. No bulk orders; each order may include up to 2 Lucky Spoons or 2 Lucky Drawers.</li>
+ <li>Saudi Arabia: PO Box addresses are not accepted.</li>
+ <li>Kuwait and Qatar: PO Box addresses are not accepted. Provide a precise address and accurate phone number.</li></ul>
+ <h3>Australia and New Zealand</h3><ul><li>Australia</li><li>New Zealand</li></ul>`;
+}
 function renderProducts(){const grid=document.getElementById('productGrid');if(!grid)return;const pageCat=document.body.dataset.category||'all';let list=PRODUCTS.filter(p=>pageCat==='all'||p.category===pageCat);const filter=document.querySelector('.filter.active');if(filter&&filter.dataset.filter!=='all')list=list.filter(p=>p.category===filter.dataset.filter);grid.innerHTML=list.map(productCard).join('')||'<p>No products in this collection yet.</p>';const count=document.getElementById('productCount');if(count)count.textContent=list.length+' products'}
 function renderProductDetail(){
  const root=document.getElementById('productDetail');if(!root)return;
@@ -43,7 +78,7 @@ function renderProductDetail(){
  let optionMarkup='';
  if(p.category==='fashion-bag'){
    optionMarkup=optionGroup('Color',availableColors)+optionGroup('Size',sizes)+variants.map(v=>optionGroup(v.name,v.options)).join('');
- } else if(p.category==='mystery-scoop'){
+ } else if(isScoopProduct(p)){
    optionMarkup=optionGroup('Scoop Amount',scoopAmounts)+optionGroup('Color / Design',availableColors)+optionGroup('Size',sizes)+optionGroup('Brand',brandOptions)+optionGroup('Would you like a video?',videoOptions);
  } else {
    optionMarkup=optionGroup('Color / Design',availableColors)+optionGroup('Size',sizes)+variants.map(v=>optionGroup(v.name,v.options)).join('');
@@ -53,18 +88,21 @@ function renderProductDetail(){
  const galleryImages=[...new Set([p.image,...(Array.isArray(p.galleryImages)?p.galleryImages:[]),...(Array.isArray(p.images)?p.images:[])].filter(Boolean))].slice(0,7);
  const image=escapeHTML(galleryImages[0]||'assets/images/hero-personal-safety-tools.jfif');
  const price=priceInfo(p);
- const shownPrice=active?`<ins>${money(currentPrice(p))}</ins>`:priceMarkup(p);
+ const shownPrice=isScoopProduct(p)?money(currentPrice(p)):active?`<ins>${money(currentPrice(p))}</ins>`:priceMarkup(p);
+ const importedReviews=(p.importedReviews?.reviews||[]).slice(0,6);
+ const reviewMarkup=importedReviews.length
+  ? `<div class="woo-imported-reviews">${importedReviews.map(review=>{const avatar=review.avatarUrl?`<img class="live-review-photo" src="${escapeHTML(review.avatarUrl)}" alt="${escapeHTML(review.name||'Customer')}" loading="lazy">`:'<div class="review-photo-placeholder">Customer photo</div>';return `<article class="woo-imported-review"><div>${avatar}</div><div><h3>${escapeHTML(review.name||'Customer')} <time>${escapeHTML(review.date||'Recent purchase')}</time></h3><p class="woo-review-rating" aria-label="${Number(review.rating)||0} out of 5 stars">${'?'.repeat(Math.max(0,Math.min(5,Number(review.rating)||0)))}</p><p>${escapeHTML(review.text||review.excerpt||'')}</p></div></article>`}).join('')}</div>`
+  : '<p id="noProductReviews">There are no published reviews yet.</p>';
  const optionRows=[['Availability',availability],['Category',category],['SKU',`LGSD-${String(p.id).padStart(4,'0')}`],['Size',sizes.join(', ')||'Not specified'],['Color',availableColors.join(', ')]];
  root.innerHTML=`
  <div class="woo-breadcrumb"><a href="index.html">Home</a><span>/</span><a href="products.html">Products</a><span>/</span><a href="${p.category}.html">${escapeHTML(category)}</a><span>/</span><strong>${escapeHTML(p.name)}</strong></div>
  <section class="woo-single-product">
   <div class="woo-gallery"><div class="woo-main-photo" id="productSwipeGallery" aria-label="Swipe left or right to view and select product styles"><button class="gallery-arrow gallery-prev" type="button" aria-label="Previous image">‹</button><img id="detailMainImage" src="${image}" alt="${escapeHTML(p.name)}" title="Swipe or use arrows to view styles"><button class="gallery-arrow gallery-next" type="button" aria-label="Next image">›</button><span class="zoom-hint">Swipe to explore · tap image to zoom</span><span class="gallery-counter" id="galleryCounter">1 / ${galleryImages.length}</span></div><div class="gallery-selection-label" id="gallerySelectionLabel">Selected look: Main product image</div><div class="woo-gallery-thumbs">${galleryImages.map((src,i)=>`<button class="woo-thumb ${i===0?'active':''}" type="button" data-gallery-index="${i}"><img src="${escapeHTML(src)}" alt="${escapeHTML(p.name)} image ${i+1}"></button>`).join('')}</div></div>
   <div class="woo-summary"><p class="woo-category">Category: <a href="${p.category}.html">${escapeHTML(category)}</a></p>
-   <h1>${escapeHTML(p.name)}</h1><p class="woo-reviews"><span>★★★★★</span> <a href="#reviews">${p.importedReviews&&p.importedReviews.reviews.length?`(${p.importedReviews.reviews.length} sourced reviews)`:"(No reviews yet)"}</a></p>
+   <h1>${escapeHTML(p.name)}</h1><p class="woo-reviews"><span>${importedReviews.length?'★★★★★':'No rating'}</span> <a href="#reviews">${importedReviews.length?`(${importedReviews.length} reviews)`:'(No reviews yet)'}</a></p>
    <p class="woo-stock"><i></i>${escapeHTML(availability)}</p>
-   <div class="woo-price">${shownPrice}</div>
+   <div class="woo-price" id="wooDetailPrice">${shownPrice}</div>
    ${p.description?`<p class="woo-short-description">${escapeHTML(p.description)}</p>`:''}
-   ${p.category==='mystery-scoop'?`<section class="scoop-how-it-works"><h3><em>How it works:</em></h3><p>We have a bin full of tiny plastic gumball machine capsules that have the names of products from our store written on them. We will scoop out either Three, Five or Ten or Fifteen of these capsules to determine which products you will receive in your package. Sometimes we throw in extra products if the products you receive in your scoop are on the smaller side.</p><p><strong><em>PS Look out for your order on our TikTok page:</em></strong><br>Please note that with our recent large influx of orders, not every order can be packed on TikTok. If you would like to see your order packed, please leave a comment on your order. There is no guarantee we will be able to film the video, but we will try our best.</p><p><strong>Attention:</strong> You do not receive the plastic capsules.</p></section>`:''}
    <div class="woo-variation-form">${optionMarkup}</div>
    <div class="woo-quantity-add"><label>Quantity<input id="detailQty" type="number" min="1" max="99" value="1"></label><button class="btn" id="detailAdd" type="button">ADD TO CART · ${money(currentPrice(p))}</button></div>
    <button class="woo-clear" id="clearOptions" type="button">Clear</button>
@@ -74,16 +112,16 @@ function renderProductDetail(){
   </div>
  </section>
  <section class="woo-product-tabs" id="reviews"><div class="woo-tab-buttons"><button class="woo-tab active" data-tab="description">Description</button><button class="woo-tab" data-tab="additional">Additional information</button><button class="woo-tab" data-tab="reviews">Reviews (${p.importedReviews&&p.importedReviews.reviews.length?p.importedReviews.reviews.length:0})</button></div>
-  <div class="woo-tab-content active" id="woo-tab-description"><h2>Description</h2><p>${escapeHTML(p.description||'Product description has not yet been supplied.')}</p></div>
+  <div class="woo-tab-content active" id="woo-tab-description"><h2>Description</h2>${isScoopProduct(p)?mysteryScoopDescription(p):`<p>${escapeHTML(p.description||'Product description has not yet been supplied.')}</p>`}</div>
   <div class="woo-tab-content" id="woo-tab-additional"><h2>Additional information</h2><table>${optionRows.map(r=>`<tr><th>${escapeHTML(r[0])}</th><td>${escapeHTML(r[1])}</td></tr>`).join('')}</table></div>
-  <div class="woo-tab-content" id="woo-tab-reviews"><h2>Reviews</h2><p>There are no reviews yet.</p><h3>Be the first to review “${escapeHTML(p.name)}”</h3><p>Your email address will not be published. Required fields are marked *</p><form class="woo-review-form" onsubmit="event.preventDefault();showToast('Reviews will be enabled when the store review service is connected.');"><label>Your rating<select><option>Select</option><option>★★★★★</option><option>★★★★</option><option>★★★</option><option>★★</option><option>★</option></select></label><label>Your review *<textarea required></textarea></label><div class="woo-review-grid"><label>Name *<input required></label><label>Email *<input type="email" required></label></div><label class="woo-review-check"><input type="checkbox"> Save my name and email in this browser for the next time I comment.</label><button class="btn" type="submit">SUBMIT</button></form></div>
+  <div class="woo-tab-content" id="woo-tab-reviews"><h2>Reviews</h2><div id="liveReviewList"></div>${reviewMarkup}<h3>${importedReviews.length?'Share your review':'Be the first to review'} “${escapeHTML(p.name)}”</h3><p>Reviews are published after a quick authenticity check. Add a photo URL if you would like to include an image.</p><form class="woo-review-form" id="productReviewForm"><label>Your rating<select name="rating" required><option value="">Select</option><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></label><label>Your review *<textarea name="comment" minlength="10" maxlength="2000" required></textarea></label><div class="woo-review-grid"><label>Name *<input name="reviewerName" maxlength="80" required></label><label>Photo URL (optional)<input name="imageUrl" type="url" placeholder="https://..."></label></div><label class="review-honeypot" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label><p class="review-submit-status" id="reviewSubmitStatus" role="status" aria-live="polite"></p><button class="btn" type="submit">SUBMIT REVIEW</button></form></div>
  </section>
  ${related.length?`<section class="related-products woo-related"><h2>Related products</h2><div class="product-grid">${related.map(productCard).join('')}</div></section>`:''}
  <section class="woo-recently-viewed"><h2>Recently viewed</h2><div class="product-grid">${PRODUCTS.filter(x=>x.id!==p.id).slice(0,4).map(productCard).join('')}</div></section>`;
  const mainPhoto=document.getElementById('detailMainImage');let galleryIndex=0;const galleryNames=galleryImages.map((src,i)=>{const file=src.split('/').pop().replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ');return i===0?'Main product image':file;});const setGalleryImage=(i)=>{galleryIndex=(i+galleryImages.length)%galleryImages.length;mainPhoto.src=galleryImages[galleryIndex];root.querySelectorAll('.woo-thumb').forEach((b,j)=>b.classList.toggle('active',j===galleryIndex));const counter=document.getElementById('galleryCounter');if(counter)counter.textContent=`${galleryIndex+1} / ${galleryImages.length}`;const label=document.getElementById('gallerySelectionLabel');if(label)label.textContent=`Selected look: ${galleryNames[galleryIndex]}`;};const swipeArea=document.getElementById('productSwipeGallery');let swipeStartX=0,swipeStartY=0;swipeArea?.addEventListener('touchstart',e=>{const t=e.changedTouches[0];swipeStartX=t.clientX;swipeStartY=t.clientY;},{passive:true});swipeArea?.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-swipeStartX,dy=t.clientY-swipeStartY;if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.15)setGalleryImage(galleryIndex+(dx<0?1:-1));},{passive:true});root.querySelectorAll('.woo-thumb').forEach(b=>b.addEventListener('click',()=>setGalleryImage(Number(b.dataset.galleryIndex))));root.querySelector('.gallery-prev')?.addEventListener('click',()=>setGalleryImage(galleryIndex-1));root.querySelector('.gallery-next')?.addEventListener('click',()=>setGalleryImage(galleryIndex+1));mainPhoto?.addEventListener('click',()=>{const zoom=document.createElement('div');zoom.className='ex-image-lightbox';zoom.innerHTML=`<button type="button" aria-label="Close image">×</button><img src="${mainPhoto.src}" alt="${escapeHTML(p.name)}">`;zoom.addEventListener('click',()=>zoom.remove());document.body.appendChild(zoom);});
  const add=document.getElementById('detailAdd');
  const selectedProductOptions=()=>{const o={};root.querySelectorAll('[data-option-group]').forEach(g=>{const b=g.querySelector('.woo-choice.selected');if(b)o[g.dataset.optionName]=b.dataset.value;});return o;};
- const updateAddButton=()=>{const q=Math.min(99,Math.max(1,Number(document.getElementById('detailQty').value)||1));const o=selectedProductOptions();const unit=currentPrice(p)+(o['Would you like a video?']==='Yes'?10:0);add.textContent=`ADD TO CART · ${money(unit*q)}`;};
+ const updateAddButton=()=>{const q=Math.min(99,Math.max(1,Number(document.getElementById('detailQty').value)||1));const o=selectedProductOptions();const itemPrice=productUnitPrice(p,o);const unit=itemPrice+(o['Would you like a video?']==='Yes'?10:0);const detailPrice=document.getElementById('wooDetailPrice');if(detailPrice)detailPrice.textContent=money(itemPrice);add.textContent=`ADD TO CART · ${money(unit*q)}`;};
  root.querySelectorAll('.woo-option-chips').forEach(group=>group.addEventListener('click',e=>{const btn=e.target.closest('.woo-choice');if(!btn)return;group.querySelectorAll('.woo-choice').forEach(x=>x.classList.toggle('selected',x===btn));updateAddButton();}));
  document.getElementById('detailQty').addEventListener('input',updateAddButton);
  updateAddButton();
@@ -93,9 +131,56 @@ function renderProductDetail(){
  const wishBtn=document.getElementById('detailWishlist');
  if(wishBtn)wishBtn.addEventListener('click',()=>{addToWishlist(p.id);showToast('Saved to your wishlist');});
  document.title=p.name+' | Lovely Girl Self Defense';
+ loadProductReviews(p.id,importedReviews.length);
+ const reviewForm=document.getElementById('productReviewForm');
+ reviewForm?.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget;
+  const status=document.getElementById('reviewSubmitStatus');
+  const submit=form.querySelector('button[type="submit"]');
+  if(!(form instanceof HTMLFormElement)||!(submit instanceof HTMLButtonElement))return;
+  submit.disabled=true;
+  if(status)status.textContent='Submitting your review…';
+  try{
+   const formData=new FormData(form);
+   const response=await fetch(`/api/products/${p.id}/reviews`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(formData.entries()))});
+   const result=await response.json();
+   if(!response.ok)throw Error(result.error||'Your review could not be submitted.');
+   form.reset();
+   if(status)status.textContent='Thank you. Your review is awaiting approval before it appears publicly.';
+  }catch(error){
+   if(status)status.textContent=error.message||'Your review could not be submitted.';
+  }finally{submit.disabled=false;}
+ });
 }
-function lineUnitPrice(p,item){return currentPrice(p)+((item.options||{})['Would you like a video?']==='Yes'?10:0)}
-function merchandiseSubtotal(){return cart.reduce((s,x)=>{const p=PRODUCTS.find(a=>a.id===x.id);return s+(p?currentPrice(p)*x.qty:0)},0)}
+async function loadProductReviews(productId,importedCount){
+ const list=document.getElementById('liveReviewList');
+ if(!list)return;
+ try{
+  const response=await fetch(`/api/products/${productId}/reviews`,{cache:'no-store'});
+  const result=await response.json();
+  if(!response.ok)throw Error(result.error||'Live reviews could not be loaded.');
+  const reviews=(result.reviews||[]).slice(0,Math.max(0,6-importedCount));
+  list.innerHTML=reviews.map(review=>{
+   const image=review.image_url?`<img class="live-review-photo" src="${escapeHTML(review.image_url)}" alt="Photo from ${escapeHTML(review.reviewer_name)}" loading="lazy">`:'<div class="review-photo-placeholder" aria-label="No customer photo supplied">Customer photo not supplied</div>';
+   const stars='★'.repeat(Math.max(0,Math.min(5,Number(review.rating)||0)));
+   const date=new Date(review.created_at).toLocaleDateString();
+   return `<article class="woo-imported-review"><div>${image}</div><div><h3>${escapeHTML(review.reviewer_name)} <time>${escapeHTML(date)}</time></h3><p class="woo-review-rating" aria-label="${Number(review.rating)||0} out of 5 stars">${stars}</p><p>${escapeHTML(review.comment)}</p></div></article>`;
+  }).join('');
+  list.querySelectorAll('.live-review-photo').forEach(image=>image.addEventListener('error',()=>{const placeholder=document.createElement('div');placeholder.className='review-photo-placeholder';placeholder.textContent='Customer photo not available';image.replaceWith(placeholder);},{once:true}));
+  document.getElementById('noProductReviews')?.remove();
+  const count=importedCount+reviews.length;
+  const tab=document.querySelector('.woo-tab[data-tab="reviews"]');
+  if(tab)tab.textContent=`Reviews (${count})`;
+  const summary=document.querySelector('.woo-reviews a');
+  if(summary)summary.textContent=count?`(${count} reviews)`:'(No reviews yet)';
+  if(!count&&!document.getElementById('noProductReviews'))list.innerHTML='<p id="noProductReviews">There are no published reviews yet.</p>';
+ }catch(error){
+  console.error('Unable to load product reviews',error);
+ }
+}
+function lineUnitPrice(p,item){return productUnitPrice(p,item.options||{})+((item.options||{})['Would you like a video?']==='Yes'?10:0)}
+function merchandiseSubtotal(){return cart.reduce((s,x)=>{const p=PRODUCTS.find(a=>a.id===x.id);return s+(p?productUnitPrice(p,x.options||{})*x.qty:0)},0)}
 function videoAddonSubtotal(){return cart.reduce((s,x)=>s+((x.options||{})['Would you like a video?']==='Yes'?10*x.qty:0),0)}
 function cartSubtotal(){return merchandiseSubtotal()+videoAddonSubtotal()}
 function saveCart(){localStorage.setItem('lgsd_cart',JSON.stringify(cart));renderCart();updateCheckoutTotals()}
@@ -114,7 +199,8 @@ document.querySelector('.contact-form')?.addEventListener('submit',e=>{e.prevent
 document.getElementById('menuToggle')?.addEventListener('click',()=>document.getElementById('nav')?.classList.toggle('open'));
 document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderProducts()}));
 document.getElementById('searchToggle')?.addEventListener('click',()=>{const q=prompt('Search products');if(q){const match=PRODUCTS.find(p=>p.name.toLowerCase().includes(q.toLowerCase()));if(match){location.href='products.html?search='+encodeURIComponent(q)}else showToast('No matching product found')}});
-document.querySelectorAll('.pay-option').forEach(el=>el.addEventListener('click',()=>{document.querySelectorAll('.pay-option').forEach(x=>{x.classList.remove('selected');x.setAttribute('aria-pressed','false')});el.classList.add('selected');el.setAttribute('aria-pressed','true');currentPayment=el.dataset.payment;const ci=document.getElementById('cryptoInfo');if(ci)ci.style.display=currentPayment==='crypto'?'block':'none';const b=document.getElementById('placeOrder');if(b){b.disabled=false;b.textContent=currentPayment==='paypal'?'Continue with PayPal':currentPayment==='crypto'?'Continue with Crypto':'Continue with Paystack'}}));
+document.querySelectorAll('.pay-option').forEach(el=>el.addEventListener('click',async()=>{document.querySelectorAll('.pay-option').forEach(x=>{x.classList.remove('selected');x.setAttribute('aria-pressed','false');x.setAttribute('aria-checked','false')});el.classList.add('selected');el.setAttribute('aria-pressed','true');el.setAttribute('aria-checked','true');const selection=el.dataset.payment;const paypalInfo=document.getElementById('paypalInfo');const cryptoInfo=document.getElementById('cryptoInfo');const button=document.getElementById('placeOrder');if(paypalInfo)paypalInfo.hidden=selection!=='paypal';if(cryptoInfo)cryptoInfo.style.display=selection==='crypto'?'block':'none';if(selection==='paypal'){currentPayment='';if(button){button.disabled=true;button.textContent='PayPal unavailable'}return;}if(selection==='crypto'){currentPayment='';if(button){button.disabled=true;button.textContent='Bitcoin wallet ready'}const loading=document.getElementById('cryptoLoading');const details=document.getElementById('cryptoWalletDetails');if(loading){loading.hidden=false;loading.innerHTML='<span class="loading-spinner" aria-hidden="true"></span>Preparing Bitcoin wallet…';}if(details)details.hidden=true;try{const response=await fetch('/api/payments/crypto-wallet',{cache:'no-store'});const result=await response.json();if(!response.ok)throw Error(result.error||'Unable to load the Bitcoin wallet.');const address=document.getElementById('cryptoWalletAddress');if(address)address.textContent=result.walletAddress;if(loading)loading.hidden=true;if(details)details.hidden=false;}catch(error){if(loading){loading.textContent=error.message||'Unable to load the Bitcoin wallet. Please choose another payment method.';loading.classList.add('error');}}return;}currentPayment='paystack';if(button){button.disabled=false;button.textContent='Continue with Paystack'}}));
+document.querySelectorAll('.tip-option').forEach(button=>button.addEventListener('click',()=>{const select=document.getElementById('tipChoice');if(!select)return;document.querySelectorAll('.tip-option').forEach(option=>{const selected=option===button;option.classList.toggle('selected',selected);option.setAttribute('aria-pressed',String(selected));option.setAttribute('aria-checked',String(selected));});select.value=button.dataset.tipChoice||'0';select.dispatchEvent(new Event('change',{bubbles:true}));}));
 let appliedCouponCode='';
 let checkoutQuoteTimer;
 function quoteRequestBody(){return {items:cart.map(x=>({id:x.id,qty:x.qty,options:x.options||{}})),couponCode:appliedCouponCode||null,tipChoice:document.getElementById('tipChoice')?.value||'0',customTip:document.getElementById('otherTipAmount')?.value||'0'};}
@@ -123,7 +209,8 @@ function getTipAmount(subtotal){const choice=document.getElementById('tipChoice'
 function updateCheckoutTotals(){const merchandise=merchandiseSubtotal();const videoTotal=videoAddonSubtotal();const subtotal=merchandise+videoTotal;const tip=getTipAmount(subtotal);const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};set('checkoutSubtotal',money(merchandise));set('videoAddonTotal',money(videoTotal));set('checkoutDiscount','-'+money(0));set('checkoutTip',money(tip));set('checkoutTotal',money(subtotal+tip));clearTimeout(checkoutQuoteTimer);checkoutQuoteTimer=setTimeout(()=>refreshCheckoutQuote(),250);}
 document.getElementById('tipChoice')?.addEventListener('change',()=>{const wrap=document.getElementById('otherTipWrap');if(wrap)wrap.hidden=document.getElementById('tipChoice').value!=='custom';updateCheckoutTotals();});
 document.getElementById('otherTipAmount')?.addEventListener('input',updateCheckoutTotals);
-document.getElementById('showCoupon')?.addEventListener('click',()=>{const box=document.getElementById('couponEntry');if(box)box.hidden=!box.hidden;});
+document.getElementById('copyCryptoWallet')?.addEventListener('click',async()=>{const address=document.getElementById('cryptoWalletAddress')?.textContent;if(!address)return;try{await navigator.clipboard.writeText(address);showToast('Bitcoin address copied');}catch(error){console.error('Could not copy Bitcoin wallet address',error);showToast('Could not copy the address. Please select and copy it manually.');}});
+document.getElementById('showCoupon')?.addEventListener('click',event=>{const box=document.getElementById('couponEntry');if(!box)return;box.hidden=!box.hidden;event.currentTarget.setAttribute('aria-expanded',String(!box.hidden));if(!box.hidden)document.getElementById('couponCode')?.focus();});
 document.getElementById('applyCoupon')?.addEventListener('click',async()=>{const field=document.getElementById('couponCode');const msg=document.getElementById('couponMessage');const code=(field?.value||'').trim().toUpperCase();if(!code){if(msg)msg.textContent='Enter a coupon code.';return;}appliedCouponCode=code;const quote=await refreshCheckoutQuote(true);if(!quote)updateCheckoutTotals();});
 document.getElementById('orderForm')?.addEventListener('submit',async e=>{e.preventDefault();if(!cart.length){showToast('Your bag is empty');return}if(!currentPayment){showToast('Choose a payment method before continuing');return}const button=document.getElementById('placeOrder');if(button)button.disabled=true;try{const customer=Object.fromEntries(new FormData(e.target).entries());const response=await fetch('/api/checkout/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customer,items:cart.map(x=>({id:x.id,qty:x.qty,options:x.options||{}})),couponCode:appliedCouponCode||null,tipChoice:document.getElementById('tipChoice')?.value||'0',customTip:document.getElementById('otherTipAmount')?.value||'0',paymentMethod:currentPayment,cryptoCurrency:document.getElementById('cryptoCurrency')?.value||'BTC'})});const result=await response.json();if(!response.ok)throw Error(result.error||'Unable to start payment.');if(!result.redirectUrl)throw Error('The payment provider did not return a checkout link.');location.assign(result.redirectUrl);}catch(error){showToast(error.message||'Unable to start payment. Please try again.');if(button)button.disabled=false;}});
 const yearElement=document.getElementById('year');if(yearElement)yearElement.textContent=new Date().getFullYear();

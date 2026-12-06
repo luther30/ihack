@@ -9,9 +9,9 @@ type CatalogProduct = {
   price: number;
   old?: number;
   category: string;
+  scoopOptions?: string[];
   sizes?: string[];
   colors?: string[];
-  scoopOptions?: string[];
   brandOptions?: string[];
   videoOptions?: string[];
   variants?: { name: string; options: string[] }[];
@@ -73,6 +73,16 @@ function productPrice(product: CatalogProduct) {
   return dollars(cents(startingPrice) * (isSaleActive() ? 0.25 : 1));
 }
 
+function scoopMultiplier(options: Record<string, string>) {
+  const scoopAmount = options['Scoop Amount'];
+  const match = scoopAmount?.match(/^(\d+)\s+scoops?$/i);
+  const count = match ? Number(match[1]) : 0;
+  if (!Number.isInteger(count) || count < 1 || count > 5) {
+    throw new CheckoutError('Choose a valid scoop amount.');
+  }
+  return count;
+}
+
 function validateOptions(product: CatalogProduct, input: unknown) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return {};
 
@@ -112,13 +122,15 @@ export function normalizeItems(input: unknown): CheckoutItem[] {
     }
 
     const options = validateOptions(product, raw.options);
-    const videoAddon = product.category === 'mystery-scoop' && options['Would you like a video?'] === 'Yes' ? 10 : 0;
+      const isScoopProduct = Array.isArray(product.scoopOptions) && product.scoopOptions.length > 0;
+      const multiplier = isScoopProduct ? scoopMultiplier(options) : 1;
+      const videoAddon = isScoopProduct && options['Would you like a video?'] === 'Yes' ? 10 : 0;
     return {
       productId: product.id,
       name: product.name,
       quantity,
       options,
-      unitPrice: productPrice(product),
+      unitPrice: dollars(cents(productPrice(product)) * multiplier),
       videoAddon,
     };
   });
@@ -142,7 +154,7 @@ export function normalizeTip(input: unknown, customAmount: unknown): TipChoice {
   }
 
   const percentage = Number(input ?? 0);
-  if (![0, 10, 20, 30].includes(percentage)) {
+  if (![0, 10, 20, 30, 40].includes(percentage)) {
     throw new CheckoutError('Choose a valid tip option.');
   }
   return { percentage, customAmount: 0 };

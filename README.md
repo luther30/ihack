@@ -32,6 +32,10 @@ npm run lint
 
 Run `npm run build` before deployment. `npm run start` serves the production build and should be used after building.
 
+## Deploying to Netlify
+
+The root `netlify.toml` runs `npm run build` with Netlify's Next.js adapter. Connect the Git repository at its project root and redeploy. In Netlify's build settings, clear any manual static publish directory such as `public`; the Next adapter must own routing and publish output. The App Router home page is `app/(storefront)/page.tsx`, which serves `/`.
+
 ## Project map
 
 ```text
