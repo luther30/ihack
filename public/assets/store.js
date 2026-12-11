@@ -225,7 +225,51 @@ document.querySelectorAll('.contact-form').forEach(form=>{
 document.getElementById('menuToggle')?.addEventListener('click',()=>document.getElementById('nav')?.classList.toggle('open'));
 document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderProducts()}));
 document.getElementById('searchToggle')?.addEventListener('click',()=>{const q=prompt('Search products');if(q){const match=PRODUCTS.find(p=>p.name.toLowerCase().includes(q.toLowerCase()));if(match){location.href='products.html?search='+encodeURIComponent(q)}else showToast('No matching product found')}});
-document.querySelectorAll('.pay-option').forEach(el=>el.addEventListener('click',async()=>{document.querySelectorAll('.pay-option').forEach(x=>{x.classList.remove('selected');x.setAttribute('aria-pressed','false');x.setAttribute('aria-checked','false')});el.classList.add('selected');el.setAttribute('aria-pressed','true');el.setAttribute('aria-checked','true');const selection=el.dataset.payment;const paypalInfo=document.getElementById('paypalInfo');const cryptoInfo=document.getElementById('cryptoInfo');const button=document.getElementById('placeOrder');if(paypalInfo)paypalInfo.hidden=selection!=='paypal';if(cryptoInfo)cryptoInfo.style.display=selection==='crypto'?'block':'none';if(selection==='paypal'){currentPayment='';if(button){button.disabled=true;button.textContent='PayPal unavailable'}return;}if(selection==='crypto'){currentPayment='';if(button){button.disabled=true;button.textContent='Bitcoin wallet ready'}const loading=document.getElementById('cryptoLoading');const details=document.getElementById('cryptoWalletDetails');if(loading){loading.hidden=false;loading.innerHTML='<span class="loading-spinner" aria-hidden="true"></span>Preparing Bitcoin wallet…';}if(details)details.hidden=true;try{const response=await fetch('/api/payments/crypto-wallet',{cache:'no-store'});const result=await response.json();if(!response.ok)throw Error(result.error||'Unable to load the Bitcoin wallet.');const address=document.getElementById('cryptoWalletAddress');if(address)address.textContent=result.walletAddress;if(loading)loading.hidden=true;if(details)details.hidden=false;}catch(error){if(loading){loading.textContent=error.message||'Unable to load the Bitcoin wallet. Please choose another payment method.';loading.classList.add('error');}}return;}currentPayment='paystack';if(button){button.disabled=false;button.textContent='Continue with Paystack'}}));
+let cryptoWalletRequest=0;
+document.querySelectorAll('.pay-option').forEach(el=>el.addEventListener('click',async()=>{
+ const requestId=++cryptoWalletRequest;
+ document.querySelectorAll('.pay-option').forEach(x=>{x.classList.remove('selected');x.setAttribute('aria-pressed','false');x.setAttribute('aria-checked','false')});
+ el.classList.add('selected');el.setAttribute('aria-pressed','true');el.setAttribute('aria-checked','true');
+ const selection=el.dataset.payment;
+ const paypalInfo=document.getElementById('paypalInfo');
+ const cryptoInfo=document.getElementById('cryptoInfo');
+ const button=document.getElementById('placeOrder');
+ if(paypalInfo)paypalInfo.hidden=selection!=='paypal';
+ if(cryptoInfo)cryptoInfo.style.display=selection==='crypto'?'block':'none';
+ if(selection==='paypal'){
+  currentPayment='';
+  if(button){button.disabled=true;button.textContent='PayPal unavailable'}
+  return;
+ }
+ if(selection==='crypto'){
+  currentPayment='';
+  if(button){button.disabled=true;button.textContent='Loading Bitcoin wallet…'}
+  const loading=document.getElementById('cryptoLoading');
+  const details=document.getElementById('cryptoWalletDetails');
+  if(loading){loading.hidden=false;loading.classList.remove('error');loading.innerHTML='<span class="loading-spinner" aria-hidden="true"></span>Preparing Bitcoin wallet…';}
+  if(details)details.hidden=true;
+  try{
+   const response=await fetch('/api/payments/crypto-wallet',{cache:'no-store'});
+   const result=await response.json();
+   if(!response.ok)throw Error(result.error||'Unable to load the Bitcoin wallet.');
+   if(requestId!==cryptoWalletRequest)return;
+   const address=document.getElementById('cryptoWalletAddress');
+   if(address)address.textContent=result.walletAddress;
+   if(loading)loading.hidden=true;
+   if(details)details.hidden=false;
+   currentPayment='crypto';
+   if(button){button.disabled=false;button.textContent='Continue with Bitcoin'}
+  }catch(error){
+   if(requestId!==cryptoWalletRequest)return;
+   if(loading){loading.textContent=error instanceof Error?error.message:'Unable to load the Bitcoin wallet. Please choose another payment method.';loading.classList.add('error');}
+   if(button){button.disabled=true;button.textContent='Bitcoin wallet unavailable'}
+   console.error('Bitcoin wallet could not be loaded',error);
+  }
+  return;
+ }
+ currentPayment='paystack';
+ if(button){button.disabled=false;button.textContent='Continue with Paystack'}
+}));
 document.querySelectorAll('.tip-option').forEach(button=>button.addEventListener('click',()=>{const select=document.getElementById('tipChoice');if(!select)return;document.querySelectorAll('.tip-option').forEach(option=>{const selected=option===button;option.classList.toggle('selected',selected);option.setAttribute('aria-pressed',String(selected));option.setAttribute('aria-checked',String(selected));});select.value=button.dataset.tipChoice||'0';select.dispatchEvent(new Event('change',{bubbles:true}));}));
 let appliedCouponCode='';
 let checkoutQuoteTimer;
