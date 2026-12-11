@@ -246,7 +246,7 @@ document.querySelectorAll('.pay-option').forEach(el=>el.addEventListener('click'
   if(button){button.disabled=true;button.textContent='Loading Bitcoin wallet…'}
   const loading=document.getElementById('cryptoLoading');
   const details=document.getElementById('cryptoWalletDetails');
-  if(loading){loading.hidden=false;loading.classList.remove('error');loading.innerHTML='<span class="loading-spinner" aria-hidden="true"></span>Preparing Bitcoin wallet…';}
+  if(loading){loading.hidden=false;loading.style.display='flex';loading.classList.remove('error');loading.innerHTML='<span class="loading-spinner" aria-hidden="true"></span>Preparing Bitcoin wallet…';}
   if(details)details.hidden=true;
   try{
    const response=await fetch('/api/payments/crypto-wallet',{cache:'no-store'});
@@ -255,13 +255,13 @@ document.querySelectorAll('.pay-option').forEach(el=>el.addEventListener('click'
    if(requestId!==cryptoWalletRequest)return;
    const address=document.getElementById('cryptoWalletAddress');
    if(address)address.textContent=result.walletAddress;
-   if(loading)loading.hidden=true;
+   if(loading){loading.hidden=true;loading.style.display='none';}
    if(details)details.hidden=false;
    currentPayment='crypto';
    if(button){button.disabled=false;button.textContent='Continue with Bitcoin'}
   }catch(error){
    if(requestId!==cryptoWalletRequest)return;
-   if(loading){loading.textContent=error instanceof Error?error.message:'Unable to load the Bitcoin wallet. Please choose another payment method.';loading.classList.add('error');}
+   if(loading){loading.textContent=error instanceof Error?error.message:'Unable to load the Bitcoin wallet. Please choose another payment method.';loading.hidden=false;loading.style.display='flex';loading.classList.add('error');}
    if(button){button.disabled=true;button.textContent='Bitcoin wallet unavailable'}
    console.error('Bitcoin wallet could not be loaded',error);
   }
