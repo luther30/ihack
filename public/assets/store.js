@@ -18,7 +18,7 @@ function priceInfo(product){
 function currentPrice(product){const r=priceInfo(product);return emberPrice(r.low);}
 function displayRange(product,discounted=false){const r=priceInfo(product),factor=discounted&&emberSaleActive()?EMBER_MULTIPLIER:1;const a=money(r.low*factor),b=money(r.high*factor);return r.low===r.high?a:`From ${a} – ${b}`;}
 function isScoopProduct(product){return Array.isArray(product.scoopOptions)&&product.scoopOptions.length>0;}
-function scoopCount(options={}){const match=String(options['Scoop Amount']||'1 scoop').match(/^(\d+)\s+scoops?$/i);return match?Number(match[1]):1;}
+function scoopCount(options={}){const match=String(options['Scoop Amount']||'5 scoops').match(/^(\d+)\s+scoops?$/i);return match?Number(match[1]):5;}
 function productUnitPrice(product,options={}){const unitCents=Math.round(currentPrice(product)*100);return (unitCents*(isScoopProduct(product)?scoopCount(options):1))/100;}
 function priceMarkup(product){const r=priceInfo(product);if(isScoopProduct(product)){const base=currentPrice(product);const max=Math.max(1,...(product.scoopOptions||[]).map(option=>scoopCount({'Scoop Amount':option})));return `From ${money(base)} · up to ${money(base*max)}`;}if(emberSaleActive())return `<span class="ember-price">${displayRange(product,true)}</span>`;if(r.compare)return `<span class="old">${money(r.compare)}</span><span>${money(r.regular)}</span>`;return displayRange(product,false);}
 let PRODUCTS=[];
