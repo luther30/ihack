@@ -1,0 +1,38 @@
+insert into public.coupons (
+  code,
+  discount_type,
+  discount_value,
+  expiry_date,
+  max_uses,
+  is_active
+) values
+  ('LGSD10-01', 'percentage', 10, null, null, true),
+  ('LGSD10-02', 'percentage', 10, null, null, true),
+  ('LGSD10-03', 'percentage', 10, null, null, true),
+  ('LGSD10-04', 'percentage', 10, null, null, true),
+  ('LGSD10-05', 'percentage', 10, null, null, true),
+  ('LGSD10-06', 'percentage', 10, null, null, true),
+  ('LGSD20-01', 'percentage', 20, null, null, true),
+  ('LGSD20-02', 'percentage', 20, null, null, true),
+  ('LGSD20-03', 'percentage', 20, null, null, true),
+  ('LGSD20-04', 'percentage', 20, null, null, true),
+  ('LGSD20-05', 'percentage', 20, null, null, true),
+  ('LGSD20-06', 'percentage', 20, null, null, true),
+  ('LGSD30-01', 'percentage', 30, null, null, true),
+  ('LGSD30-02', 'percentage', 30, null, null, true),
+  ('LGSD30-03', 'percentage', 30, null, null, true),
+  ('LGSD30-04', 'percentage', 30, null, null, true),
+  ('LGSD30-05', 'percentage', 30, null, null, true),
+  ('LGSD30-06', 'percentage', 30, null, null, true),
+  ('LGSD40-01', 'percentage', 40, null, null, true),
+  ('LGSD40-02', 'percentage', 40, null, null, true),
+  ('LGSD40-03', 'percentage', 40, null, null, true),
+  ('LGSD40-04', 'percentage', 40, null, null, true),
+  ('LGSD40-05', 'percentage', 40, null, null, true),
+  ('LGSD40-06', 'percentage', 40, null, null, true)
+on conflict (code) do update set
+  discount_type = excluded.discount_type,
+  discount_value = excluded.discount_value,
+  expiry_date = excluded.expiry_date,
+  max_uses = excluded.max_uses,
+  is_active = excluded.is_active;

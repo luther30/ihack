@@ -114,8 +114,8 @@ The checkout API calculates product prices, coupon discounts, tips, and totals o
 Before testing checkout:
 
 1. Copy `.env.example` to `.env` and add your real Supabase and provider credentials. Keep `.env` private; only the Supabase URL and anon key use the `NEXT_PUBLIC_` prefix. Do not put secret keys in browser code.
-2. Apply `supabase/migrations/20261125000000_checkout_payments.sql` to your Supabase project using the SQL editor or Supabase CLI.
-3. Add active coupon rows to `public.coupons`. `discount_type` is `percentage` or `fixed`, `discount_value` is the percent or USD amount, `expiry_date` is optional, and `max_uses` can be null for unlimited use. The server reserves a use during checkout and counts it only after payment is verified.
+2. Apply `supabase/migrations/20261125000000_checkout_payments.sql` and then `supabase/migrations/20261214000000_seed_checkout_coupons.sql` to your Supabase project using the SQL editor or Supabase CLI. The second migration adds 24 active, unlimited-use coupon codes: six each for 10%, 20%, 30%, and 40% off.
+3. Coupon code format is `LGSD10-01` through `LGSD10-06`, `LGSD20-01` through `LGSD20-06`, `LGSD30-01` through `LGSD30-06`, and `LGSD40-01` through `LGSD40-06`. Discounts are validated and calculated server-side; the server reserves a use during checkout and counts it only after payment is verified.
 4. Configure provider credentials in sandbox/test mode and set `NEXT_PUBLIC_SITE_URL` to the public HTTPS origin when testing provider callbacks.
 
 Provider endpoints to register:

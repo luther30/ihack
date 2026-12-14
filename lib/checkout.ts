@@ -73,11 +73,11 @@ function productPrice(product: CatalogProduct) {
   return dollars(cents(startingPrice) * (isSaleActive() ? 0.25 : 1));
 }
 
-function scoopMultiplier(options: Record<string, string>) {
-  const scoopAmount = options['Scoop Amount'];
+function scoopMultiplier(product: CatalogProduct, options: Record<string, string>) {
+  const scoopAmount = options['Scoop Amount'] ?? '';
   const match = scoopAmount?.match(/^(\d+)\s+scoops?$/i);
   const count = match ? Number(match[1]) : 0;
-  if (!Number.isInteger(count) || count < 1 || count > 5) {
+  if (!product.scoopOptions?.includes(scoopAmount) || !Number.isInteger(count) || count < 1) {
     throw new CheckoutError('Choose a valid scoop amount.');
   }
   return count;
@@ -123,7 +123,7 @@ export function normalizeItems(input: unknown): CheckoutItem[] {
 
     const options = validateOptions(product, raw.options);
       const isScoopProduct = Array.isArray(product.scoopOptions) && product.scoopOptions.length > 0;
-      const multiplier = isScoopProduct ? scoopMultiplier(options) : 1;
+      const multiplier = isScoopProduct ? scoopMultiplier(product, options) : 1;
       const videoAddon = isScoopProduct && options['Would you like a video?'] === 'Yes' ? 10 : 0;
     return {
       productId: product.id,
